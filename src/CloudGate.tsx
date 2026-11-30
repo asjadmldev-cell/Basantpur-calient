@@ -1,10 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Cloud, LogOut, RefreshCw, Upload, LockKeyhole, Mail, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Cloud, LockKeyhole, Mail, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { cloudConfigurationError, supabase } from './supabase';
 import { CloudWorkspace } from './cloud-workspace';
 import { configureWorkspace } from './workspace-backend';
-import { localSnapshot } from './storage';
 import './cloud.css';
 
 export default function CloudGate({ children }: { children: ReactNode }) {
@@ -13,7 +12,7 @@ export default function CloudGate({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(''), [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false), [retry, setRetry] = useState(0), [epoch, setEpoch] = useState(0);
+  const [busy, setBusy] = useState(false), [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!supabase) return;
     let active = true, observed = false;
@@ -56,17 +55,6 @@ export default function CloudGate({ children }: { children: ReactNode }) {
     catch (err) { setError(err instanceof Error ? err.message : 'Could not sign out.'); }
     finally { setBusy(false); }
   }
-  async function importBrowser() {
-    if (!backend) return;
-    if (!window.confirm(`Import the products, saved receipts and shop details from this browser into ${session?.user.email}? Existing cloud bills and edited cloud products will be kept.`)) return;
-    setBusy(true); setError(''); setMessage('Importing browser records…');
-    try {
-      const result = await backend.workspace.importLocal(await localSnapshot());
-      setMessage(`Import complete: ${result.imported} records transferred; ${result.skipped} existing records kept. Original browser data is unchanged.`);
-      setEpoch(n => n + 1);
-    } catch (err) { setError((err instanceof Error ? err.message : 'Import failed.') + ' Original browser data is safe. Retry to transfer remaining records.'); setMessage(''); }
-    finally { setBusy(false); }
-  }
   if (cloudConfigurationError) return <div className="cloud-login"><section><Cloud size={32}/><h1>Connect your workspace</h1><p role="alert">{cloudConfigurationError}</p></section></div>;
   if (!supabase) return <>{children}</>;
   if (session === undefined) return <div className="cloud-loading">Opening your secure workspace…</div>;
@@ -95,5 +83,5 @@ export default function CloudGate({ children }: { children: ReactNode }) {
     </section>
   </main>;
   if (!backend || backend.owner !== session.user.id) return <div className="cloud-login"><section><Cloud size={32}/><h1>Connecting your store</h1>{error ? <><p className="billing-error" role="alert">{error}</p><button className="primary" onClick={() => setRetry(n => n + 1)}>Retry connection</button></> : <p>Loading your saved workspace…</p>}<button className="text-button" onClick={signOut} disabled={busy}>Sign out</button></section></div>;
-  return <><div className="cloud-account-bar"><span><Cloud size={17}/><b>Cloud workspace</b><small>{session.user.email}</small></span><div><button disabled={busy} onClick={() => window.dispatchEvent(new Event('computer-care-refresh'))}><RefreshCw size={14}/>Refresh</button><button disabled={busy} onClick={importBrowser}><Upload size={14}/>Import browser data</button><button disabled={busy} onClick={signOut}><LogOut size={14}/>Sign out</button></div></div>{(error || message) && <div className={'cloud-notice ' + (error ? 'error' : '')} role={error ? 'alert' : 'status'}>{error || message}</div>}{busy ? <div className="cloud-loading">Please wait…</div> : <div key={`${owner}-${epoch}`}>{children}</div>}</>;
+  return <>{(error || message) && <div className={'cloud-notice ' + (error ? 'error' : '')} role={error ? 'alert' : 'status'}>{error || message}</div>}{busy ? <div className="cloud-loading">Please wait…</div> : <div key={owner}>{children}</div>}</>;
 }
