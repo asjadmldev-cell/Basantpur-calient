@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Computer Care</string>
+    <string name="title_activity_main">Computer Care</string>
+    <string name="package_name">com.computercare.app</string>
+    <string name="custom_url_scheme">com.computercare.app</string>
+</resources>
